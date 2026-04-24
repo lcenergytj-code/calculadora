@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>energy — Calculadora de Ahorro</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:    #E31B23;
+    --blue:   #0A5488;
+    --sky:    #00B9FB;
+    --dark:   #0D0D0D;
+    --white:  #FFFFFF;
+    --gray:   #8A9BB0;
+    --light:  #F0F4F8;
+    --card:   #1A2535;
+    --card2:  #141D2B;
+    --green:  #00C87A;
+    --amber:  #FFB800;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    background: var(--dark);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── FONDO ANIMADO ── */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 80% 50% at 10% 0%, rgba(227,27,35,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(0,185,251,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 50% 50%, rgba(10,84,136,0.10) 0%, transparent 70%);
+    pointer-events:none; z-index:0;
+    animation: bgPulse 8s ease-in-out infinite alternate;
+  }
+  @keyframes bgPulse {
+    from { opacity:.7; }
+    to   { opacity:1; }
+  }
+
+  .wrap {
+    position:relative; z-index:1;
+    max-width:480px; margin:0 auto;
+    padding:0 0 60px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding:28px 24px 20px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .logo {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:28px; font-weight:900; letter-spacing:-1px;
+    color:var(--red);
+  }
+  .logo span { color:var(--white); font-weight:400; font-size:13px; letter-spacing:1px; display:block; margin-top:-4px; }
+  .badge {
+    background:rgba(227,27,35,0.15);
+    border:1px solid rgba(227,27,35,0.3);
+    color:var(--red); font-size:11px; font-weight:600;
+    padding:4px 10px; border-radius:20px; letter-spacing:.5px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding:32px 24px 24px;
+    text-align:center;
+  }
+  .hero-title {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:38px; font-weight:900; line-height:.95;
+    letter-spacing:-1px;
+    background: linear-gradient(135deg, #fff 0%, var(--sky) 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:10px;
+  }
+  .hero-sub {
+    color:var(--gray); font-size:14px; line-height:1.5;
+  }
+  .hero-sub strong { color:var(--white); }
+
+  /* ── STEPS INDICATOR ── */
+  .steps {
+    display:flex; align-items:center; justify-content:center;
+    gap:0; padding:0 24px 24px;
+  }
+  .step-dot {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:13px; font-weight:800;
+    border:2px solid rgba(255,255,255,0.12);
+    color:var(--gray);
+    transition:all .3s ease;
+    position:relative; z-index:1;
+  }
+  .step-dot.active  { background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 0 16px rgba(227,27,35,.5); }
+  .step-dot.done    { background:var(--green); border-color:var(--green); color:#fff; }
+  .step-line {
+    flex:1; height:2px;
+    background:rgba(255,255,255,0.08);
+    position:relative; overflow:hidden;
+  }
+  .step-line.done::after {
+    content:''; position:absolute; inset:0;
+    background:var(--green);
+    animation:fillLine .4s ease forwards;
+  }
+  @keyframes fillLine { from{width:0} to{width:100%} }
+
+  /* ── SECCIONES ── */
+  .section {
+    display:none; animation:fadeUp .4s ease;
+  }
+  .section.active { display:block; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background:var(--card);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:16px;
+    margin:0 16px 16px;
+    padding:20px;
+    position:relative; overflow:hidden;
+  }
+  .card::before {
+    content:''; position:absolute;
+    top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, var(--red), var(--sky));
+  }
+  .card-title {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:11px; font-weight:700; letter-spacing:2px;
+    color:var(--sky); text-transform:uppercase;
+    margin-bottom:16px;
+  }
+
+  /* ── INPUTS ── */
+  .field { margin-bottom:18px; }
+  .field:last-child { margin-bottom:0; }
+  .field label {
+    display:block; font-size:13px; font-weight:600;
+    color:var(--gray); margin-bottom:8px; letter-spacing:.3px;
+  }
+  .field label span { color:var(--white); }
+
+  .input-wrap {
+    position:relative; display:flex; align-items:center;
+  }
+  .prefix {
+    position:absolute; left:14px;
+    font-size:15px; font-weight:600; color:var(--gray);
+    pointer-events:none;
+  }
+  .suffix {
+    position:absolute; right:14px;
+    font-size:12px; color:var(--gray);
+    pointer-events:none;
+  }
+
+  input[type=number], input[type=text], select {
+    width:100%; background:rgba(255,255,255,0.05);
+    border:1.5px solid rgba(255,255,255,0.10);
+    border-radius:10px; padding:13px 14px;
+    color:var(--white); font-family:'Barlow',sans-serif;
+    font-size:18px; font-weight:600;
+    outline:none; transition:border-color .2s, background .2s;
+    -webkit-appearance:none;
+  }
+  input.has-prefix { padding-left:28px; }
+  input.has-suffix { padding-right:60px; }
+  input:focus, select:focus {
+    border-color:var(--sky);
+    background:rgba(0,185,251,0.06);
+  }
+  input::placeholder { color:rgba(255,255,255,0.2); font-size:16px; font-weight:400; }
+  select { font-size:16px; font-weight:500; cursor:pointer; }
+  select option { background:var(--card2); }
+
+  /* ── SLIDER ── */
+  .slider-wrap { margin-top:4px; }
+  input[type=range] {
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:6px; border-radius:3px; outline:none; cursor:pointer;
+    background:rgba(255,255,255,0.10);
+    border:none; padding:0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:22px; height:22px;
+    border-radius:50%; background:var(--red);
+    border:3px solid var(--white);
+    box-shadow:0 2px 8px rgba(227,27,35,.5);
+    cursor:pointer;
+  }
+  .slider-labels {
+    display:flex; justify-content:space-between;
+    font-size:11px; color:var(--gray); margin-top:6px;
+  }
+  .slider-val {
+    text-align:center; font-family:'Barlow Condensed',sans-serif;
+    font-size:32px; font-weight:800; color:var(--amber);
+    margin-bottom:4px;
+  }
+
+  /* ── OPCIONES TIPO CHIP ── */
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip {
+    padding:9px 16px; border-radius:8px;
+    border:1.5px solid rgba(255,255,255,0.12);
+    background:rgba(255,255,255,0.04);
+    color:var(--gray); font-size:14px; font-weight:600;
+    cursor:pointer; transition:all .2s;
+    user-select:none;
+  }
+  .chip.selected {
+    border-color:var(--red); background:rgba(227,27,35,.15);
+    color:var(--white);
+    box-shadow:0 0 12px rgba(227,27,35,.2);
+  }
+  .chip:active { transform:scale(.97); }
+
+  /* ── BOTONES ── */
+  .btn {
+    display:block; width:calc(100% - 32px);
+    margin:8px 16px; padding:16px;
+    border:none; border-radius:12px; cursor:pointer;
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:18px; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; transition:all .2s;
+  }
+  .btn-primary {
+    background:linear-gradient(135deg, var(--red) 0%, #C4141B 100%);
+    color:var(--white);
+    box-shadow:0 4px 20px rgba(227,27,35,.4);
+  }
+  .btn-primary:active { transform:scale(.98); box-shadow:0 2px 10px rgba(227,27,35,.3); }
+  .btn-secondary {
+    background:rgba(255,255,255,0.06);
+    border:1.5px solid rgba(255,255,255,0.12);
+    color:var(--gray);
+  }
+  .btn-secondary:active { transform:scale(.98); }
+  .btn-share {
+    background:linear-gradient(135deg, var(--blue) 0%, #083D64 100%);
+    color:var(--white);
+    box-shadow:0 4px 20px rgba(10,84,136,.4);
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+
+  /* ── RESULTADO HERO ── */
+  .result-hero {
+    margin:0 16px 16px;
+    background:linear-gradient(135deg, rgba(227,27,35,.2) 0%, rgba(10,84,136,.2) 100%);
+    border:1px solid rgba(227,27,35,.3);
+    border-radius:20px; padding:28px 24px;
+    text-align:center; position:relative; overflow:hidden;
+  }
+  .result-hero::after {
+    content:''; position:absolute;
+    top:-40px; right:-40px;
+    width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle, rgba(227,27,35,.2), transparent 70%);
+  }
+  .result-label {
+    font-size:12px; font-weight:600; letter-spacing:2px;
+    color:var(--sky); text-transform:uppercase; margin-bottom:8px;
+  }
+  .result-amount {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:56px; font-weight:900; line-height:1;
+    color:var(--white); letter-spacing:-2px;
+    text-shadow:0 0 30px rgba(227,27,35,.5);
+  }
+  .result-amount .currency {
+    font-size:28px; vertical-align:top; margin-top:10px;
+    display:inline-block; color:var(--red);
+  }
+  .result-period {
+    font-size:13px; color:var(--gray); margin-top:6px;
+  }
+  .result-period strong { color:var(--amber); }
+
+  /* ── DESGLOSE ── */
+  .breakdown {
+    margin:0 16px 16px;
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .break-item {
+    background:var(--card);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:12px; padding:14px;
+    text-align:center;
+  }
+  .break-item .bi-label {
+    font-size:10px; color:var(--gray); letter-spacing:1px;
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .break-item .bi-val {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:22px; font-weight:800;
+  }
+  .bi-red   { color:var(--red); }
+  .bi-green { color:var(--green); }
+  .bi-sky   { color:var(--sky); }
+  .bi-amber { color:var(--amber); }
+
+  /* ── BARRA DE IMPACTO ── */
+  .impact-bar {
+    margin:0 16px 16px;
+    background:var(--card);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:14px; padding:18px;
+  }
+  .ib-title {
+    font-size:11px; color:var(--sky); font-weight:700;
+    letter-spacing:1.5px; text-transform:uppercase; margin-bottom:14px;
+  }
+  .ib-row {
+    display:flex; align-items:center; gap:10px; margin-bottom:12px;
+  }
+  .ib-row:last-child { margin-bottom:0; }
+  .ib-icon { font-size:18px; width:24px; text-align:center; flex-shrink:0; }
+  .ib-bar-wrap { flex:1; }
+  .ib-bar-label {
+    font-size:11px; color:var(--gray); margin-bottom:4px;
+    display:flex; justify-content:space-between;
+  }
+  .ib-bar-track {
+    height:8px; background:rgba(255,255,255,0.08);
+    border-radius:4px; overflow:hidden;
+  }
+  .ib-bar-fill {
+    height:100%; border-radius:4px;
+    transition:width 1s cubic-bezier(.4,0,.2,1);
+    width:0;
+  }
+
+  /* ── MENSAJE WHATSAPP ── */
+  .wa-preview {
+    margin:0 16px 16px;
+    background:var(--card2);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:14px; padding:18px;
+  }
+  .wa-header {
+    display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .wa-icon {
+    width:36px; height:36px; border-radius:50%;
+    background:#25D366; display:flex; align-items:center;
+    justify-content:center; font-size:18px;
+  }
+  .wa-title { font-size:14px; font-weight:600; }
+  .wa-sub   { font-size:11px; color:var(--gray); }
+  .wa-bubble {
+    background:rgba(37,211,102,.08);
+    border:1px solid rgba(37,211,102,.2);
+    border-radius:12px 12px 12px 0; padding:14px;
+    font-size:13px; line-height:1.6; color:var(--white);
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .wa-bubble strong { color:var(--sky); }
+
+  /* ── ESQUEMAS RECOMENDADOS ── */
+  .esquema-rec {
+    margin:0 16px 4px;
+  }
+  .er-title {
+    font-size:11px; color:var(--sky); font-weight:700;
+    letter-spacing:1.5px; text-transform:uppercase;
+    margin-bottom:10px; padding:0 4px;
+  }
+  .er-item {
+    background:var(--card);
+    border:1.5px solid rgba(255,255,255,0.07);
+    border-radius:12px; padding:14px 16px;
+    margin-bottom:8px;
+    display:flex; align-items:center; gap:12px;
+    transition:border-color .2s;
+  }
+  .er-item.recommended {
+    border-color:rgba(227,27,35,.4);
+    background:rgba(227,27,35,.06);
+  }
+  .er-num {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:28px; font-weight:900; color:var(--red);
+    width:32px; flex-shrink:0; text-align:center;
+  }
+  .er-info { flex:1; }
+  .er-name { font-size:14px; font-weight:700; margin-bottom:2px; }
+  .er-desc { font-size:12px; color:var(--gray); line-height:1.4; }
+  .er-tag {
+    font-size:10px; font-weight:700; letter-spacing:.5px;
+    padding:3px 8px; border-radius:6px;
+    background:rgba(227,27,35,.2); color:var(--red);
+    flex-shrink:0;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height:1px; background:rgba(255,255,255,0.06);
+    margin:4px 16px 16px;
+  }
+
+  /* ── ANIMACIÓN CONTADOR ── */
+  @keyframes countUp {
+    from { opacity:0; transform:scale(.8); }
+    to   { opacity:1; transform:scale(1); }
+  }
+  .count-anim { animation:countUp .5s cubic-bezier(.34,1.56,.64,1) forwards; }
+
+  /* ── INFO TOOLTIP ── */
+  .info-note {
+    display:flex; gap:8px; align-items:flex-start;
+    background:rgba(0,185,251,.06);
+    border:1px solid rgba(0,185,251,.15);
+    border-radius:10px; padding:12px;
+    margin-top:12px;
+  }
+  .info-note .in-icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+  .info-note p { font-size:12px; color:var(--gray); line-height:1.5; }
+  .info-note p strong { color:var(--sky); }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:360px) {
+    .result-amount { font-size:44px; }
+    .hero-title { font-size:32px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">energy<span>COMBUSTIBLES</span></div>
+    <div class="badge">HERRAMIENTA DE VENTAS</div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-title">¿CUÁNTO PIERDE<br>SU FLOTILLA?</div>
+    <div class="hero-sub">Calculamos en segundos el costo real de<br><strong>fugas, robos y falta de control</strong> en su operación.</div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="steps">
+    <div class="step-dot active" id="dot1">1</div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-dot" id="dot2">2</div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-dot" id="dot3">3</div>
+    <div class="step-line" id="line3"></div>
+    <div class="step-dot" id="dot4">4</div>
+    <div class="step-line" id="line4"></div>
+    <div class="step-dot" id="dot5">⭐</div>
+  </div>
+
+  <!-- ══ PASO 1: FLOTA ══ -->
+  <div class="section active" id="sec1">
+    <div class="card">
+      <div class="card-title">📦 Paso 1 de 5 — Su Flotilla</div>
+
+      <div class="field">
+        <label><span>¿Cuántas unidades</span> tiene su flotilla?</label>
+        <div class="slider-wrap">
+          <div class="slider-val" id="unitsVal">10</div>
+          <input type="range" id="units" min="1" max="200" value="10"
+            oninput="document.getElementById('unitsVal').textContent=this.value">
+          <div class="slider-labels"><span>1</span><span>50</span><span>100</span><span>200+</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label><span>Tipo de combustible</span> principal</label>
+        <div class="chips" id="fuelChips">
+          <div class="chip selected" data-val="gasolina" onclick="selectChip(this,'fuelChips')">⛽ Gasolina</div>
+          <div class="chip" data-val="diesel" onclick="selectChip(this,'fuelChips')">🚛 Diesel</div>
+          <div class="chip" data-val="ambos" onclick="selectChip(this,'fuelChips')">⛽🚛 Ambos</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label><span>Giro de la empresa</span></label>
+        <div class="chips" id="giroChips">
+          <div class="chip selected" data-val="transporte" onclick="selectChip(this,'giroChips')">🚚 Transporte</div>
+          <div class="chip" data-val="construccion" onclick="selectChip(this,'giroChips')">🏗 Construcción</div>
+          <div class="chip" data-val="reparto" onclick="selectChip(this,'giroChips')">📦 Reparto</div>
+          <div class="chip" data-val="servicios" onclick="selectChip(this,'giroChips')">🏢 Servicios</div>
+          <div class="chip" data-val="otro" onclick="selectChip(this,'giroChips')">Otro</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="goTo(2)">SIGUIENTE →</button>
+  </div>
+
+  <!-- ══ PASO 2: CONSUMO ══ -->
+  <div class="section" id="sec2">
+    <div class="card">
+      <div class="card-title">⛽ Paso 2 de 5 — Consumo Mensual</div>
+
+      <div class="field">
+        <label><span>Gasto mensual aproximado</span> en combustible</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="gasto" class="has-prefix has-suffix"
+            placeholder="50,000" inputmode="numeric"
+            oninput="updateLitros()">
+          <span class="suffix">MXN</span>
+        </div>
+        <div class="info-note" style="margin-top:10px">
+          <span class="in-icon">💡</span>
+          <p>Si no sabe el monto exacto, puede estimarlo: <strong>unidades × días trabajados × litros promedio × precio litro</strong>. Un camión consume ~80 L/día.</p>
+        </div>
+      </div>
+
+      <div class="field" id="litrosField" style="display:none">
+        <label>Equivale aproximadamente a <span id="litrosEst">—</span> litros/mes</label>
+      </div>
+
+      <div class="field">
+        <label><span>¿Tiene actualmente</span> algún sistema de control?</label>
+        <div class="chips" id="controlChips">
+          <div class="chip selected" data-val="ninguno" onclick="selectChip(this,'controlChips')">❌ Ninguno</div>
+          <div class="chip" data-val="manual" onclick="selectChip(this,'controlChips')">📋 Tickets manuales</div>
+          <div class="chip" data-val="tarjeta" onclick="selectChip(this,'controlChips')">💳 Tarjeta flotilla</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="goTo(3)">SIGUIENTE →</button>
+    <button class="btn btn-secondary" onclick="goTo(1)">← Atrás</button>
+  </div>
+
+  <!-- ══ PASO 3: PÉRDIDAS ══ -->
+  <div class="section" id="sec3">
+    <div class="card">
+      <div class="card-title">🚨 Paso 3 de 5 — Fugas y Riesgos</div>
+
+      <div class="field">
+        <label>¿Con qué frecuencia <span>sospecha o detecta</span> cargas no autorizadas?</label>
+        <div class="chips" id="fugaChips">
+          <div class="chip" data-val="nunca" onclick="selectChip(this,'fugaChips')">Nunca / No sé</div>
+          <div class="chip selected" data-val="raro" onclick="selectChip(this,'fugaChips')">Rara vez</div>
+          <div class="chip" data-val="aveces" onclick="selectChip(this,'fugaChips')">A veces</div>
+          <div class="chip" data-val="frecuente" onclick="selectChip(this,'fugaChips')">Frecuente</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>¿Sus choferes pueden cargar <span>en cualquier estación</span>?</label>
+        <div class="chips" id="libChips">
+          <div class="chip selected" data-val="si" onclick="selectChip(this,'libChips')">Sí, libremente</div>
+          <div class="chip" data-val="no" onclick="selectChip(this,'libChips')">No, tienen una asignada</div>
+          <div class="chip" data-val="depende" onclick="selectChip(this,'libChips')">Depende de la ruta</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>¿Con qué rapidez detecta <span>un problema</span> de consumo?</label>
+        <div class="chips" id="detecChips">
+          <div class="chip" data-val="diasemana" onclick="selectChip(this,'detecChips')">Ese mismo día</div>
+          <div class="chip" data-val="semana" onclick="selectChip(this,'detecChips')">Esa semana</div>
+          <div class="chip selected" data-val="mes" onclick="selectChip(this,'detecChips')">Al mes siguiente</div>
+          <div class="chip" data-val="nunca" onclick="selectChip(this,'detecChips')">Casi nunca</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="goTo(4)">SIGUIENTE →</button>
+    <button class="btn btn-secondary" onclick="goTo(2)">← Atrás</button>
+  </div>
+
+  <!-- ══ PASO 4: ENERGY CLUB PUNTOS ══ -->
+  <div class="section" id="sec4">
+    <div class="card">
+      <div class="card-title">⭐ Paso 4 de 5 — Energy Club</div>
+
+      <div style="text-align:center; padding:8px 0 18px;">
+        <div style="font-family:'Barlow Condensed',sans-serif; font-size:32px; font-weight:900; color:var(--amber); letter-spacing:-1px;">ENERGY CLUB</div>
+        <div style="font-size:13px; color:var(--gray); margin-top:4px;">Programa de Lealtad — <strong style="color:var(--white);">2 puntos por cada litro cargado</strong></div>
+      </div>
+
+      <!-- Litros mensuales estimados -->
+      <div style="background:rgba(255,184,0,.07); border:1px solid rgba(255,184,0,.25); border-radius:12px; padding:16px; margin-bottom:18px;">
+        <div style="font-size:11px; color:var(--amber); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px;">📊 Sus puntos estimados</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div style="text-align:center;">
+            <div style="font-size:10px; color:var(--gray); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Puntos / mes</div>
+            <div style="font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:900; color:var(--amber);" id="ptosMes">—</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:10px; color:var(--gray); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Puntos / año</div>
+            <div style="font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:900; color:var(--amber);" id="ptosAnio">—</div>
+          </div>
+        </div>
+        <div style="text-align:center; margin-top:10px; font-size:12px; color:var(--gray);">
+          Equivale a <span id="valorPuntos" style="color:var(--green); font-weight:700;">—</span> en productos al año
+        </div>
+      </div>
+
+      <!-- Catálogo de canjes -->
+      <div style="font-size:11px; color:var(--sky); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:12px;">🎁 Catálogo de canjes — Energy Club</div>
+
+      <div id="catalogoCanjes"></div>
+
+      <div style="background:rgba(0,185,251,.06); border:1px solid rgba(0,185,251,.15); border-radius:10px; padding:12px; margin-top:14px; display:flex; gap:8px; align-items:flex-start;">
+        <span style="font-size:16px; flex-shrink:0;">💡</span>
+        <p style="font-size:12px; color:var(--gray); line-height:1.5;">Los puntos se acumulan en <strong style="color:var(--sky);">una sola cuenta empresarial</strong>. Todas sus unidades suman juntas. Sin fecha de vencimiento en el primer año.</p>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="calcular()">VER MI ANÁLISIS COMPLETO 🔥</button>
+    <button class="btn btn-secondary" onclick="goTo(3)">← Atrás</button>
+  </div>
+
+  <!-- ══ PASO 5: RESULTADOS ══ -->
+  <div class="section" id="sec5">
+
+    <!-- BIG NUMBER -->
+    <div class="result-hero">
+      <div class="result-label">💸 Su empresa pierde al año</div>
+      <div class="result-amount">
+        <span class="currency">$</span><span id="perdidaAnual">—</span>
+      </div>
+      <div class="result-period">Solo en <strong>fugas, robos y falta de control</strong></div>
+    </div>
+
+    <!-- DESGLOSE 2x2 -->
+    <div class="breakdown">
+      <div class="break-item">
+        <div class="bi-label">Pérdida mensual</div>
+        <div class="bi-val bi-red" id="perdidaMes">—</div>
+      </div>
+      <div class="break-item">
+        <div class="bi-label">Energy recupera</div>
+        <div class="bi-val bi-green" id="recupera">—</div>
+      </div>
+      <div class="break-item">
+        <div class="bi-label">% de su gasto en riesgo</div>
+        <div class="bi-val bi-amber" id="pctRiesgo">—</div>
+      </div>
+      <div class="break-item">
+        <div class="bi-label">ROI estimado</div>
+        <div class="bi-val bi-sky" id="roi">—</div>
+      </div>
+    </div>
+
+    <!-- BARRAS DE IMPACTO -->
+    <div class="impact-bar">
+      <div class="ib-title">📊 Dónde se va su dinero</div>
+      <div class="ib-row">
+        <div class="ib-icon">🕵️</div>
+        <div class="ib-bar-wrap">
+          <div class="ib-bar-label">
+            <span>Cargas no autorizadas</span>
+            <span id="pct1">—%</span>
+          </div>
+          <div class="ib-bar-track">
+            <div class="ib-bar-fill" id="bar1" style="background:var(--red)"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ib-row">
+        <div class="ib-icon">📉</div>
+        <div class="ib-bar-wrap">
+          <div class="ib-bar-label">
+            <span>Sobreconsumo sin control</span>
+            <span id="pct2">—%</span>
+          </div>
+          <div class="ib-bar-track">
+            <div class="ib-bar-fill" id="bar2" style="background:var(--amber)"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ib-row">
+        <div class="ib-icon">🔧</div>
+        <div class="ib-bar-wrap">
+          <div class="ib-bar-label">
+            <span>Mantenimiento evitable (TOP TIER)</span>
+            <span id="pct3">—%</span>
+          </div>
+          <div class="ib-bar-track">
+            <div class="ib-bar-fill" id="bar3" style="background:var(--sky)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESQUEMA RECOMENDADO -->
+    <div class="esquema-rec">
+      <div class="er-title">🎯 Esquema recomendado para su operación</div>
+      <div class="er-item recommended" id="esqRec1">
+        <div class="er-num">1</div>
+        <div class="er-info">
+          <div class="er-name" id="esqNom1">—</div>
+          <div class="er-desc" id="esqDesc1">—</div>
+        </div>
+        <div class="er-tag">IDEAL</div>
+      </div>
+      <div class="er-item" id="esqRec2">
+        <div class="er-num">2</div>
+        <div class="er-info">
+          <div class="er-name" id="esqNom2">—</div>
+          <div class="er-desc" id="esqDesc2">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- RESUMEN ENERGY CLUB EN RESULTADOS -->
+    <div style="margin:0 16px 16px;">
+      <div style="font-size:11px; color:var(--amber); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; padding:0 4px;">⭐ Su bono Energy Club</div>
+      <div style="background:linear-gradient(135deg, rgba(255,184,0,.12) 0%, rgba(10,84,136,.12) 100%); border:1px solid rgba(255,184,0,.25); border-radius:14px; padding:18px; display:flex; align-items:center; gap:16px;">
+        <div style="text-align:center; flex-shrink:0;">
+          <div style="font-family:'Barlow Condensed',sans-serif; font-size:42px; font-weight:900; color:var(--amber); line-height:1;" id="rPtosAnio2">—</div>
+          <div style="font-size:10px; color:var(--gray); text-transform:uppercase; letter-spacing:1px; margin-top:2px;">puntos/año</div>
+        </div>
+        <div style="flex:1; border-left:1px solid rgba(255,255,255,0.08); padding-left:16px;">
+          <div style="font-size:13px; font-weight:700; color:var(--white); margin-bottom:4px;">Canjeables por:</div>
+          <div style="font-size:12px; color:var(--gray); line-height:1.8;" id="rCanjeTop">—</div>
+          <div style="font-size:11px; color:var(--amber); margin-top:6px; font-weight:600;" id="rValorTotal">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- MENSAJE WHATSAPP LISTO -->
+    <div class="wa-preview">
+      <div class="wa-header">
+        <div class="wa-icon">💬</div>
+        <div>
+          <div class="wa-title">Mensaje listo para WhatsApp</div>
+          <div class="wa-sub">Copia y envía al prospecto después de la visita</div>
+        </div>
+      </div>
+      <div class="wa-bubble" id="waMensaje">—</div>
+    </div>
+
+    <button class="btn btn-share" onclick="compartir()">
+      <span>💬</span> COPIAR MENSAJE DE WHATSAPP
+    </button>
+    <button class="btn btn-primary" onclick="goTo(1); resetAll()">NUEVA CALCULACIÓN 🔄</button>
+
+  </div><!-- /sec5 -->
+
+</div><!-- /wrap -->
+
+<!-- TOAST -->
+<div id="toast" style="
+  position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px);
+  background:#25D366; color:#fff; padding:12px 24px; border-radius:30px;
+  font-weight:700; font-size:14px; transition:transform .3s ease;
+  z-index:999; white-space:nowrap; pointer-events:none;
+">¡Copiado al portapapeles! 📋</div>
+
+<script>
+// ══ HELPERS ══
+function getChip(groupId) {
+  const sel = document.querySelector(`#${groupId} .chip.selected`);
+  return sel ? sel.dataset.val : null;
+}
+function selectChip(el, groupId) {
+  document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function fmt(n) {
+  return new Intl.NumberFormat('es-MX', { maximumFractionDigits:0 }).format(Math.round(n));
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || '¡Copiado! 📋';
+  t.style.transform = 'translateX(-50%) translateY(0)';
+  setTimeout(() => t.style.transform = 'translateX(-50%) translateY(100px)', 2800);
+}
+
+// ══ NAVEGACIÓN ══
+function goTo(n) {
+  document.querySelectorAll('.section').forEach((s,i) => {
+    s.classList.toggle('active', i === n-1);
+  });
+  for (let i=1; i<=5; i++) {
+    const dot = document.getElementById('dot'+i);
+    const line = document.getElementById('line'+i);
+    dot.classList.remove('active','done');
+    if (line) line.classList.remove('done');
+    if (i < n)  { dot.classList.add('done'); if(line) line.classList.add('done'); }
+    if (i === n) dot.classList.add('active');
+  }
+  // When navigating to step 4 (Energy Club), pre-calculate points
+  if (n === 4) calcularPuntos();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ══ CATÁLOGO ENERGY CLUB ══
+const CATALOGO = [
+  { nombre:'Vale de Gasolina 50 L',    puntos:500,  costo:50.00,  emoji:'⛽' },
+  { nombre:'Vale de Gasolina 100 L',   puntos:1000, costo:100.00, emoji:'⛽' },
+  { nombre:'Aceite Mobil Monogrado 40',puntos:350,  costo:109.00, emoji:'🛢' },
+  { nombre:'Aceite Mobil 10W-30',      puntos:350,  costo:92.00,  emoji:'🛢' },
+  { nombre:'Aceite Mobil 25W-60',      puntos:350,  costo:113.00, emoji:'🛢' },
+];
+const PTS_POR_LITRO = 2;
+const PRECIO_POR_LITRO = 24;
+
+function getLitrosMes() {
+  const gasto = parseFloat(document.getElementById('gasto').value) || 0;
+  const units  = parseInt(document.getElementById('units').value) || 10;
+  if (gasto > 0) return gasto / PRECIO_POR_LITRO;
+  return units * 600;
+}
+
+function calcularPuntos() {
+  const litrosMes  = getLitrosMes();
+  const ptosMes    = Math.round(litrosMes * PTS_POR_LITRO);
+  const ptosAnio   = ptosMes * 12;
+  const valorAnio  = ptosAnio * 0.10;
+
+  document.getElementById('ptosMes').textContent  = fmt(ptosMes);
+  document.getElementById('ptosAnio').textContent = fmt(ptosAnio);
+  document.getElementById('valorPuntos').textContent = '$' + fmt(valorAnio) + ' MXN';
+
+  const container = document.getElementById('catalogoCanjes');
+  container.innerHTML = CATALOGO.map(p => {
+    const vecesAnio = Math.floor(ptosAnio / p.puntos);
+    const litrosNec = p.puntos / PTS_POR_LITRO;
+    const highlight = vecesAnio >= 1;
+    return `
+    <div style="display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;
+      background:${highlight?'rgba(255,184,0,.07)':'rgba(255,255,255,.03)'};
+      border:1px solid ${highlight?'rgba(255,184,0,.25)':'rgba(255,255,255,.07)'};border-radius:10px;">
+      <div style="font-size:22px;flex-shrink:0;">${p.emoji}</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:700;color:${highlight?'var(--white)':'var(--gray)'};margin-bottom:2px;">${p.nombre}</div>
+        <div style="font-size:11px;color:var(--gray);">${fmt(p.puntos)} pts · Valor: $${p.costo} · Necesita ${fmt(litrosNec)} L</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;
+          color:${vecesAnio>=1?'var(--amber)':'var(--gray)'};">${vecesAnio>=1?vecesAnio+'x':'—'}</div>
+        <div style="font-size:10px;color:var(--gray);">al año</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  window._ptosAnio  = ptosAnio;
+  window._valorAnio = valorAnio;
+}
+
+// ══ ACTUALIZA LITROS ══
+function updateLitros() {
+  const g = parseFloat(document.getElementById('gasto').value);
+  const field = document.getElementById('litrosField');
+  if (g > 0) {
+    const pxL = 24; // precio aprox por litro
+    document.getElementById('litrosEst').textContent = fmt(g / pxL) + ' L';
+    field.style.display = 'block';
+  } else {
+    field.style.display = 'none';
+  }
+}
+
+// ══ CÁLCULO PRINCIPAL ══
+function calcular() {
+  const units     = parseInt(document.getElementById('units').value) || 10;
+  const gasto     = parseFloat(document.getElementById('gasto').value) || (units * 18000);
+  const control   = getChip('controlChips')  || 'ninguno';
+  const fuga      = getChip('fugaChips')     || 'raro';
+  const libre     = getChip('libChips')      || 'si';
+  const detec     = getChip('detecChips')    || 'mes';
+  const giro      = getChip('giroChips')     || 'transporte';
+
+  // Factores de pérdida según respuestas
+  const factorFuga  = { nunca:.01, raro:.04, aveces:.08, frecuente:.15 }[fuga] || .05;
+  const factorLibre = libre === 'si' ? .03 : libre === 'depende' ? .015 : .005;
+  const factorDetec = { diasemana:.005, semana:.02, mes:.04, nunca:.07 }[detec] || .03;
+  const factorCtrl  = { ninguno:.05, manual:.03, tarjeta:.01 }[control] || .03;
+  const factorMant  = { transporte:.06, construccion:.07, reparto:.05, servicios:.04, otro:.05 }[giro] || .05;
+
+  const pctCargas    = Math.min(factorFuga + factorLibre + factorCtrl, 0.22);
+  const pctSobrecons = Math.min(factorDetec + factorCtrl * .5, 0.10);
+  const pctMant      = factorMant;
+
+  const perdidaMensualComb  = gasto * (pctCargas + pctSobrecons);
+  const perdidaMensualMant  = gasto * pctMant;
+  const perdidaMensualTotal = perdidaMensualComb + perdidaMensualMant;
+  const perdidaAnual        = perdidaMensualTotal * 12;
+
+  // Energy recupera ~75% de la pérdida en combustible + 100% en mantenimiento (TOP TIER)
+  const recuperaMes  = perdidaMensualComb * 0.75 + perdidaMensualMant * 0.6;
+  const recuperaAnual = recuperaMes * 12;
+  const pctTotal = ((pctCargas + pctSobrecons + pctMant) * 100).toFixed(0);
+  const roiVal   = recuperaAnual / (gasto * 12) * 100;
+
+  // Esquemas recomendados
+  const esq = recomendarEsquema(gasto, control, units);
+
+  // Mensaje WhatsApp
+  const empresa = '[nombre empresa]';
+  const msg = buildWhatsApp(empresa, gasto, perdidaAnual, recuperaAnual, esq.primero);
+
+  // ── RENDER ──
+  goTo(5);
+
+  // Animar número principal
+  animateCount('perdidaAnual', 0, perdidaAnual, 1200, true);
+  setTimeout(() => {
+    document.getElementById('perdidaMes').textContent  = '$' + fmt(perdidaMensualTotal);
+    document.getElementById('recupera').textContent    = '$' + fmt(recuperaAnual) + '/año';
+    document.getElementById('pctRiesgo').textContent   = pctTotal + '%';
+    document.getElementById('roi').textContent         = roiVal.toFixed(0) + 'x';
+  }, 300);
+
+  // Barras
+  const p1 = Math.round(pctCargas * 100);
+  const p2 = Math.round(pctSobrecons * 100);
+  const p3 = Math.round(pctMant * 100);
+  setTimeout(() => {
+    document.getElementById('pct1').textContent = p1 + '%';
+    document.getElementById('pct2').textContent = p2 + '%';
+    document.getElementById('pct3').textContent = p3 + '%';
+    document.getElementById('bar1').style.width = Math.min(p1 * 5, 100) + '%';
+    document.getElementById('bar2').style.width = Math.min(p2 * 8, 100) + '%';
+    document.getElementById('bar3').style.width = Math.min(p3 * 7, 100) + '%';
+  }, 600);
+
+  // Esquemas
+  document.getElementById('esqNom1').textContent  = esq.primero.nombre;
+  document.getElementById('esqDesc1').textContent = esq.primero.desc;
+  document.getElementById('esqNom2').textContent  = esq.segundo.nombre;
+  document.getElementById('esqDesc2').textContent = esq.segundo.desc;
+
+  // ── LOYALTY SUMMARY EN RESULTADOS ──
+  const ptosAnio  = window._ptosAnio  || Math.round(getLitrosMes() * PTS_POR_LITRO * 12);
+  const valorAnio = window._valorAnio || ptosAnio * 0.10;
+  document.getElementById('rPtosAnio2').textContent = fmt(ptosAnio);
+  document.getElementById('rValorTotal').textContent = '💰 Valor en productos: $' + fmt(valorAnio) + ' MXN/año';
+  // Top 2 canjes más alcanzables
+  const canjeables = CATALOGO
+    .filter(p => ptosAnio >= p.puntos)
+    .sort((a,b) => Math.floor(ptosAnio/b.puntos) - Math.floor(ptosAnio/a.puntos))
+    .slice(0,3);
+  document.getElementById('rCanjeTop').innerHTML = canjeables.length
+    ? canjeables.map(p => `${p.emoji} ${Math.floor(ptosAnio/p.puntos)}x ${p.nombre}`).join('<br>')
+    : 'Acumule más consumo para desbloquear canjes';
+
+  // WhatsApp
+  document.getElementById('waMensaje').innerHTML = msg.replace(/\n/g,'<br>').replace(/\*([^*]+)\*/g,'<strong>$1</strong>');
+  window._waMsg = msg.replace(/\*/g,'');
+}
+
+function animateCount(id, from, to, dur, isCurrency) {
+  const el = document.getElementById(id);
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    const ease = 1 - Math.pow(1-p, 3);
+    const val = from + (to - from) * ease;
+    el.textContent = fmt(val);
+    el.classList.add('count-anim');
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function recomendarEsquema(gasto, control, units) {
+  if (gasto >= 35000) {
+    return {
+      primero: { nombre:'Modelo Crédito Semanal', desc:'Operación continua sin prepago. Ideal para su volumen de consumo y flujo de caja.' },
+      segundo: { nombre:'Prepago + Control Digital', desc:'Control total por unidad desde el día 1. Plataforma en tiempo real.' }
+    };
+  } else if (control === 'ninguno' || units >= 5) {
+    return {
+      primero: { nombre:'Prepago con Control de Consumo', desc:'Control total por placa en tiempo real. Factura CFDI inmediata en cada carga.' },
+      segundo: { nombre:'Energy Club — Programa de Puntos', desc:'Sus cargas generan puntos canjeables por gasolina, aceites y más.' }
+    };
+  } else {
+    return {
+      primero: { nombre:'Energy Club — Programa de Puntos', desc:'Acumule puntos en cada carga. Sin cambios en la operación actual.' },
+      segundo: { nombre:'Prepago con Control de Consumo', desc:'Siguiente paso para tener visibilidad total de su flotilla.' }
+    };
+  }
+}
+
+function buildWhatsApp(empresa, gasto, perdidaAnual, recuperaAnual, esq) {
+  const hoy = new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'});
+  const ptosAnio  = window._ptosAnio  || 0;
+  const valorAnio = window._valorAnio || 0;
+  const litrosMes = getLitrosMes();
+  const ptosMes   = Math.round(litrosMes * PTS_POR_LITRO);
+  const canjeTop  = CATALOGO.filter(p => ptosAnio >= p.puntos)
+    .sort((a,b) => Math.floor(ptosAnio/b.puntos) - Math.floor(ptosAnio/a.puntos))
+    .slice(0,2).map(p => `   → ${Math.floor(ptosAnio/p.puntos)}x ${p.nombre}`).join('\n');
+
+  return `Buenos días,
+
+Le comparto el análisis que elaboramos para *${empresa}* basado en nuestra conversación del ${hoy}:
+
+🔴 *Pérdida estimada por falta de control:*
+💸 $${fmt(perdidaAnual)} MXN al año
+
+✅ *Lo que Energy puede recuperar:*
+💰 $${fmt(recuperaAnual)} MXN al año
+
+⭐ *Su bono Energy Club (2 pts por litro):*
+🏆 ${fmt(ptosMes)} puntos/mes → *${fmt(ptosAnio)} puntos al año*
+Equivale a $${fmt(valorAnio)} MXN en productos canjeables:
+${canjeTop || '   → Acumule consumo para desbloquear canjes'}
+
+📋 *Esquema recomendado:*
+→ ${esq.nombre}
+   ${esq.desc}
+
+⛽ Todo con combustible certificado *TOP TIER™* — motor más limpio, menor mantenimiento, mayor vida útil de su flotilla.
+
+Quedamos a sus órdenes para agendar 20 minutos y mostrarle cómo aplica esto a su operación.
+
+Saludos,
+[Tu nombre] | energy Combustibles
+[Teléfono]`;
+}
+
+function compartir() {
+  const msg = window._waMsg || '';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(msg).then(() => showToast('¡Copiado al portapapeles! 📋'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = msg; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('¡Copiado! 📋');
+  }
+}
+
+function resetAll() {
+  document.getElementById('units').value = 10;
+  document.getElementById('unitsVal').textContent = '10';
+  document.getElementById('gasto').value = '';
+  document.getElementById('litrosField').style.display = 'none';
+  window._ptosAnio = null; window._valorAnio = null;
+  ['fuelChips','giroChips','controlChips','fugaChips','libChips','detecChips'].forEach(id => {
+    const chips = document.querySelectorAll(`#${id} .chip`);
+    chips.forEach((c,i) => c.classList.toggle('selected', i===0));
+  });
+}
+</script>
+</body>
+</html>
